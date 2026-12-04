@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "name": "floorplan-3d",
+  "displayName": "平面圖轉 3D 空屋",
+  "version": "1.0.0",
+  "description": "把 FreeCAD 平面圖（.FCStd）變成可漫步的 3D 空屋（單一 HTML）與標尺寸平面圖：讀檔與契約檢查、審核、提案每戶設定檔、離線烘焙日照、組版、尺寸對照與頁內自我檢查。",
+  "author": "Travis Chen",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Design & Sites",
+  "exampleQueries": [
+    "這是景美 A5 的平面圖，幫我做 3D 空屋和標尺寸平面圖",
+    "用這個 FreeCAD 檔案做一個可以走進去看的空屋",
+    "幫我檢查這一戶的動線和空間感",
+    "把平面圖轉成能嵌入網頁的 3D 瀏覽"
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [
+    "skills/floorplan-3d/SKILL.md"
+  ]
+}

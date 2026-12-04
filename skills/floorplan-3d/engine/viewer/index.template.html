@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__UNIT_NAME__｜空屋 3D 瀏覽</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #e9e4dc; }
+  #house { position: relative; width: 100%; height: 100%; min-height: 320px; overflow: hidden; font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #1f2328; outline: none; }
+  #house:focus-visible { box-shadow: inset 0 0 0 3px #c2552d; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #view:active { cursor: grabbing; }
+  #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .room { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 10px 6px; border: 1px solid rgba(31, 35, 40, 0.16); border-radius: 10px; background: rgba(255, 255, 255, 0.84); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: inherit; font: inherit; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); will-change: transform, opacity; }
+  .room b { font-size: 14px; font-weight: 650; }
+  .room span, .room i { font-size: 11.5px; color: #57606a; font-variant-numeric: tabular-nums; font-style: normal; }
+  .room i { display: none; }
+  #labels.top .room i { display: block; }
+  .room.on { border-color: #c2552d; box-shadow: 0 0 0 2px rgba(194, 85, 45, 0.28); }
+  .room:hover { background: #fff; }
+  #panel { position: absolute; left: 14px; top: 14px; max-width: min(320px, calc(100% - 28px)); padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); }
+  #panel h1 { margin: 0 0 2px; font-size: 16px; font-weight: 700; letter-spacing: 0.02em; }
+  #panel .sub { margin: 0; font-size: 13px; color: #57606a; }
+  #panel .sub b { color: #1f2328; }
+  #panel .card { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(31, 35, 40, 0.12); display: grid; gap: 2px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  #panel .card b { font-size: 15px; color: #c2552d; }
+  #controls { position: absolute; right: 14px; top: 14px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  #controls button { min-height: 36px; padding: 6px 13px; border: 1px solid rgba(31, 35, 40, 0.18); border-radius: 10px; background: rgba(255, 255, 255, 0.88); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+  #controls button:hover { background: #fff; }
+  #controls button:focus-visible, .room:focus-visible, #pad button:focus-visible { outline: 2px solid #c2552d; outline-offset: 2px; }
+  #minimap { position: absolute; left: 14px; bottom: 14px; width: 220px; height: 220px; border-radius: 12px; background: rgba(255, 255, 255, 0.9); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14); cursor: pointer; }
+  #hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 12px; border-radius: 9px; background: rgba(31, 35, 40, 0.66); color: #fff; font-size: 12.5px; white-space: nowrap; max-width: calc(100% - 500px); overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  #pad { position: absolute; right: 14px; bottom: 14px; display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); gap: 6px; }
+  #pad[hidden] { display: none; }
+  #pad button { border: 1px solid rgba(31, 35, 40, 0.2); border-radius: 12px; background: rgba(255, 255, 255, 0.88); font-size: 20px; color: inherit; touch-action: none; }
+  #pad button:nth-child(1) { grid-column: 2; }
+  #pad button:nth-child(2) { grid-column: 1; grid-row: 2; }
+  #pad button:nth-child(3) { grid-column: 2; grid-row: 2; }
+  #pad button:nth-child(4) { grid-column: 3; grid-row: 2; }
+  #loading, #fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: #e9e4dc; font-size: 15px; }
+  #loading[hidden], #fallback[hidden] { display: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 720px) { #minimap { width: 150px; height: 150px; } #hint { display: none; } #panel { max-width: calc(100% - 28px); } #controls { top: auto; bottom: 176px; right: 14px; } }
+  @media (max-height: 560px) { #minimap { width: 160px; height: 160px; } #hint { max-width: calc(100% - 420px); } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="house" tabindex="0" role="application" aria-label="__UNIT_NAME__ 空屋 3D 瀏覽。方向鍵前後左右移動與轉向，滑鼠拖曳環視，M 切換俯視。">
+  <canvas id="view" role="img" aria-label="空屋的 3D 畫面：白牆、淺木地板與採光窗。可用方向鍵在屋內走動。"></canvas>
+  <div id="labels"></div>
+  <div id="panel" aria-live="polite"></div>
+  <div id="controls">
+    <button id="btn-mode" type="button">俯視</button>
+    <button id="btn-dims" type="button">尺寸：開</button>
+    <button id="btn-fix" type="button">廚衛：開</button>
+    <button id="btn-clear" type="button" hidden>清除路線</button>
+  </div>
+  <canvas id="minimap" role="img" aria-label="小平面圖：顯示目前位置；點擊房間可顯示從大門走過去的路線"></canvas>
+  <div id="hint"></div>
+  <div id="pad" hidden>
+    <button type="button" data-key="ArrowUp" aria-label="往前">↑</button>
+    <button type="button" data-key="ArrowLeft" aria-label="左轉">←</button>
+    <button type="button" data-key="ArrowDown" aria-label="往後">↓</button>
+    <button type="button" data-key="ArrowRight" aria-label="右轉">→</button>
+  </div>
+  <div id="loading">載入中…</div>
+  <div id="fallback" hidden></div>
+  <ul class="sr-only" id="roomlist"></ul>
+</div>
+<script>window.__UNIT = /*__UNIT__*/null;</script>
+<script>/*__APP__*/</script>
+</body>
+</html>
